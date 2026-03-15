@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Manager - Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="dashboard-wrapper">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fas fa-boxes-stacked"></i>
+                <span>StockPro</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="active"><i class="fas fa-home"></i> Overview</a>
+                <a href="#"><i class="fas fa-box"></i> Inventory</a>
+                <a href="#"><i class="fas fa-history"></i> History</a>
+                <a href="#"><i class="fas fa-cog"></i> Settings</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="btn-summary" onclick="showDailySummary()">
+                    <i class="fas fa-file-alt"></i> Daily Summary
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="main-header">
+                <h1>Dashboard Overview</h1>
+                <div id="low-stock-alert" class="alert-banner">
+                    <i class="fas fa-exclamation-circle"></i> Low Stock Warning!
+                </div>
+            </header>
+
+            <div class="stats-grid">
+                <div class="card stat-card">
+                    <div class="stat-icon blue"><i class="fas fa-box"></i></div>
+                    <div class="stat-info">
+                        <h3>Total Products</h3>
+                        <p id="stat-total">0</p>
+                    </div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-icon red"><i class="fas fa-arrow-trend-down"></i></div>
+                    <div class="stat-info">
+                        <h3>Low Stock</h3>
+                        <p id="stat-low" class="text-danger">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="management-grid">
+                <section class="card form-section">
+                    <h2><i class="fas fa-plus-circle"></i> New Product</h2>
+                    <div class="form-group">
+                        <input type="text" id="p-name" placeholder="Name">
+                        <input type="number" id="p-qty" placeholder="Stock">
+                        <input type="number" id="p-min" placeholder="Min.">
+                        <button class="btn-add" onclick="addItem()">Add</button>
+                    </div>
+                </section>
+
+                <section class="card table-container">
+                    <h2><i class="fas fa-list"></i> Inventory List</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Product Name</th>
+                                <th>Stock</th>
+                                <th>Min</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="product-table-body">
+                            </tbody>
+                    </table>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
