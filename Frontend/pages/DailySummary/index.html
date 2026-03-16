@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockPro — Daily Summary</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../../assets/css/style.css">
+    <style>
+        /* ── Page Header ─────────────────────────────── */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .page-header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+        .btn-back:hover { opacity: 0.85; }
+
+        /* ── Loading / Empty / Error ─────────────────── */
+        .state-box {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        .state-box i { font-size: 2.8rem; margin-bottom: 14px; opacity: 0.3; display: block; }
+        .state-box p { font-size: 14px; }
+        .state-box .title { font-size: 1rem; font-weight: 600; margin-bottom: 6px; color: var(--text-main); }
+        .error-box {
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            border-left: 4px solid var(--danger);
+            border-radius: 8px;
+            padding: 14px 18px;
+            color: var(--danger);
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        #loading-spinner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 48px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        .spinner {
+            width: 22px; height: 22px;
+            border: 3px solid #e2e8f0;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Date Group ──────────────────────────────── */
+        .date-group { margin-bottom: 36px; }
+        .date-group-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .date-badge {
+            background: var(--primary);
+            color: #fff;
+            border-radius: 20px;
+            padding: 5px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .date-badge.today {
+            background: linear-gradient(135deg, #1a56db, #7c3aed);
+        }
+        .date-line { flex: 1; height: 1px; background: var(--border); }
+        .snap-count { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+
+        /* ── Timeline ────────────────────────────────── */
+        .snapshots-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding-left: 22px;
+            border-left: 2px solid #e2e8f0;
+            margin-left: 12px;
+        }
+
+        /* ── Snapshot Card ───────────────────────────── */
+        .snap-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            position: relative;
+        }
+        /* timeline dot */
+        .snap-card::before {
+            content: '';
+            position: absolute;
+            left: -29px;
+            top: 20px;
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 2.5px solid #fff;
+            box-shadow: 0 0 0 2px var(--primary);
+        }
+
+        .snap-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 18px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .snap-time {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .snap-id {
+            font-size: 11px;
+            color: var(--text-muted);
+            background: #f1f5f9;
+            padding: 2px 9px;
+            border-radius: 10px;
+        }
+
+        /* stat pills */
+        .snap-stats {
+            display: flex;
+            gap: 10px;
+            padding: 14px 18px 10px;
+            flex-wrap: wrap;
+        }
+        .stat-pill {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 20px;
+            min-width: 88px;
+        }
+        .stat-pill .num { font-size: 20px; font-weight: 700; }
+        .stat-pill .lbl { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+        .stat-pill.in   .num { color: var(--success); }
+        .stat-pill.out  .num { color: var(--danger);  }
+        .stat-pill.net  .num { color: var(--primary); }
+        .stat-pill.net.neg .num { color: var(--danger); }
+        .stat-pill.low  .num { color: #d97706; }
+
+        /* low stock bar */
+        .low-alert-bar {
+            margin: 0 18px 12px;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-left: 4px solid #f97316;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 12px;
+            color: #c2410c;
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        /* toggle button */
+        .snap-detail-toggle { padding: 0 18px 14px; }
+        .btn-toggle {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 5px 13px;
+            font-size: 12px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-toggle:hover { background:#f1f5f9; color:var(--primary); border-color:var(--primary); }
+
+        /* detail table */
+        .detail-table-wrap { display: none; padding: 0 18px 16px; }
+        .detail-table-wrap.open { display: block; }
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .detail-table th {
+            background: #f1f5f9;
+            padding: 8px 10px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+        .detail-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+        .detail-table tr:last-child td { border-bottom: none; }
+        .detail-table tr.low-row td   { background: #fff7ed; }
+
+        .tc { text-align: center; }
+        .badge-low { background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+        .badge-ok  { background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+        .c-in      { color: var(--success); font-weight:600; }
+        .c-out     { color: var(--danger);  font-weight:600; }
+        .c-pos     { color: var(--primary); font-weight:600; }
+        .c-neg     { color: var(--danger);  font-weight:600; }
+    </style>
+</head>
+<body>
+<div class="dashboard-wrapper">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <i class="fas fa-boxes-stacked"></i>
+            <span>StockPro</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="../../index.html"><i class="fas fa-home"></i> Overview</a>
+            <a href="../Inventory/index.html"><i class="fas fa-box"></i> Inventory</a>
+            <a href="../History/index.html"><i class="fas fa-history"></i> History</a>
+            <a href="index.html" class="active"><i class="fas fa-calendar-check"></i> Daily Summary</a>
+        </nav>
+    </aside>
+
+    <!-- Main -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-calendar-check" style="color:var(--primary)"></i>
+                Daily Summary
+            </h1>
+            <a href="../../index.html" class="btn-back">
+                <i class="fas fa-arrow-left"></i> กลับหน้าหลัก
+            </a>
+        </div>
+
+        <!-- Dynamic content area -->
+        <div id="content">
+            <div id="loading-spinner">
+                <div class="spinner"></div>
+                <span>กำลังโหลดข้อมูล...</span>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script>
+const BASE_URL = 'http://localhost:8500';
+
+// ─── Thai helpers ───────────────────────────────────────────
+const MONTHS = ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.',
+                'ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+
+// แปลง Date เป็น Thai timezone (UTC+7) เสมอ
+function parseMySQLDatetime(dtStr) {
+    if (!dtStr) return new Date();
+    const clean = dtStr.replace(' ', 'T');
+    const hasTimezone = clean.includes('Z') || clean.includes('+');
+    if (hasTimezone) {
+        const utcDate = new Date(clean);
+        return new Date(utcDate.getTime() + 7 * 60 * 60 * 1000);
+    } else {
+        // MySQL ส่งมาไม่มี timezone → บอก browser ว่าเป็น UTC ด้วย Z
+        const utcDate = new Date(clean + 'Z');
+        return new Date(utcDate.getTime() + 7 * 60 * 60 * 1000);
+    }
+}
+function thaiDate(dateStr) {
+    const parts = dateStr.slice(0, 10).split('-');
+    const d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+    return `${d.getDate()} ${MONTHS[d.getMonth()+1]} ${d.getFullYear()+543}`;
+}
+
+// แก้ thaiDateTime ให้ใช้ parseMySQLDatetime แทน new Date()
+function thaiDateTime(dtStr) {
+    const d    = parseMySQLDatetime(dtStr);  // <-- เปลี่ยนตรงนี้
+    const date = `${d.getDate()} ${MONTHS[d.getMonth()+1]} ${d.getFullYear()+543}`;
+    const hh   = String(d.getHours()).padStart(2, '0');
+    const mm   = String(d.getMinutes()).padStart(2, '0');
+    return `${date} เวลา ${hh}:${mm} น.`;
+}
+
+// แก้ todayKey ให้ใช้ timezone ไทยจริงๆ
+function todayKey() {
+    const now = new Date();
+    return now.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+    // คืนค่า "YYYY-MM-DD" ตาม timezone ไทย
+}
+
+// ─── Toggle detail table ────────────────────────────────────
+function toggleDetail(id) {
+    const wrap  = document.getElementById(`detail-${id}`);
+    const label = document.getElementById(`label-${id}`);
+    const icon  = document.getElementById(`icon-${id}`);
+    const open  = wrap.classList.toggle('open');
+    icon.className  = open ? 'fas fa-chevron-up' : 'fas fa-table';
+    label.textContent = open ? 'ซ่อนรายละเอียด' : `ดูรายละเอียดสินค้า (${wrap.dataset.count} รายการ)`;
+}
+
+// ─── Render one snapshot card ───────────────────────────────
+function renderSnapCard(snap) {
+    const detail   = typeof snap.detail_json === 'string'
+                     ? JSON.parse(snap.detail_json)
+                     : (snap.detail_json || []);
+    const net      = parseInt(snap.net_change);
+    const netSign  = net >= 0 ? '+' : '';
+    const netClass = net >= 0 ? 'net' : 'net neg';
+    const lowItems = detail.filter(p => p.is_low);
+
+    // stat pills
+    const lowPill = snap.low_count > 0
+        ? `<div class="stat-pill low">
+               <span class="num">${snap.low_count}</span>
+               <span class="lbl"><i class="fas fa-triangle-exclamation"></i> Low Stock</span>
+           </div>` : '';
+
+    // low alert bar
+    const lowBar = lowItems.length > 0
+        ? `<div class="low-alert-bar">
+               <i class="fas fa-triangle-exclamation"></i>
+               <div><strong>สินค้าสต็อกต่ำ:</strong> ${lowItems.map(p => p.name).join(', ')}</div>
+           </div>` : '';
+
+    // product detail table rows
+    const rows = detail.map(p => {
+        const pNet     = parseInt(p.net ?? 0);
+        const pNetSign = pNet >= 0 ? '+' : '';
+        const pNetCls  = pNet >= 0 ? 'c-pos' : 'c-neg';
+        return `
+        <tr class="${p.is_low ? 'low-row' : ''}">
+            <td>${p.name}</td>
+            <td class="tc">${p.qty}</td>
+            <td class="tc" style="color:var(--text-muted)">${p.min}</td>
+            <td class="tc c-in">+${p.in}</td>
+            <td class="tc c-out">-${p.out}</td>
+            <td class="tc ${pNetCls}">${pNetSign}${pNet}</td>
+            <td class="tc">${p.is_low
+                ? '<span class="badge-low">⚠ Low</span>'
+                : '<span class="badge-ok">✔ OK</span>'}</td>
+        </tr>`;
+    }).join('');
+
+    const detailSection = detail.length > 0 ? `
+        <div class="snap-detail-toggle">
+            <button class="btn-toggle" onclick="toggleDetail(${snap.id})">
+                <i id="icon-${snap.id}" class="fas fa-table"></i>
+                <span id="label-${snap.id}">ดูรายละเอียดสินค้า (${detail.length} รายการ)</span>
+            </button>
+        </div>
+        <div class="detail-table-wrap" id="detail-${snap.id}" data-count="${detail.length}">
+            <table class="detail-table">
+                <thead>
+                    <tr>
+                        <th>ชื่อสินค้า</th>
+                        <th class="tc">สต็อก</th>
+                        <th class="tc">Min</th>
+                        <th class="tc">IN</th>
+                        <th class="tc">OUT</th>
+                        <th class="tc">Net</th>
+                        <th class="tc">สถานะ</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>` : '';
+
+    return `
+    <div class="snap-card">
+        <div class="snap-header">
+            <span class="snap-time">
+                <i class="fas fa-clock"></i>
+                ${thaiDateTime(snap.snapshot_at)}
+            </span>
+            <span class="snap-id">#${snap.id}</span>
+        </div>
+        <div class="snap-stats">
+            <div class="stat-pill in">
+                <span class="num">${snap.total_in}</span>
+                <span class="lbl"><i class="fas fa-arrow-down"></i> Stock IN</span>
+            </div>
+            <div class="stat-pill out">
+                <span class="num">${snap.total_out}</span>
+                <span class="lbl"><i class="fas fa-arrow-up"></i> Stock OUT</span>
+            </div>
+            <div class="stat-pill ${netClass}">
+                <span class="num">${netSign}${net}</span>
+                <span class="lbl">Net Change</span>
+            </div>
+            ${lowPill}
+        </div>
+        ${lowBar}
+        ${detailSection}
+    </div>`;
+}
+
+// ─── Render all groups ──────────────────────────────────────
+function renderTimeline(history) {
+    if (history.length === 0) {
+        return `<div class="card state-box">
+            <i class="fas fa-clipboard-list"></i>
+            <p class="title">ยังไม่มีข้อมูลสรุปรายวัน</p>
+            <p>กลับหน้าหลักแล้วกดปุ่ม "Daily Summary" เพื่อบันทึกข้อมูลครั้งแรก</p>
+        </div>`;
+    }
+
+    // จัดกลุ่มตาม summary_date
+    const grouped = {};
+    history.forEach(snap => {
+        const key = snap.summary_date.slice(0, 10); // YYYY-MM-DD
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(snap);
+    });
+
+    const today = todayKey();
+
+    return Object.entries(grouped).map(([date, snaps]) => {
+        const isToday  = date === today;
+        const badgeExtra = isToday ? '<i class="fas fa-star" style="font-size:9px"></i>' : '';
+        const todaySuffix = isToday ? ' (วันนี้)' : '';
+
+        const cards = snaps.map(renderSnapCard).join('');
+
+        return `
+        <div class="date-group">
+            <div class="date-group-header">
+                <span class="date-badge ${isToday ? 'today' : ''}">
+                    ${badgeExtra}
+                    ${thaiDate(date)}${todaySuffix}
+                </span>
+                <div class="date-line"></div>
+                <span class="snap-count">${snaps.length} ครั้ง</span>
+            </div>
+            <div class="snapshots-wrap">
+                ${cards}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// ─── Load data ──────────────────────────────────────────────
+async function loadHistory() {
+    const content = document.getElementById('content');
+    try {
+        const res     = await axios.get(`${BASE_URL}/inventory/summary/history`);
+        const history = res.data;
+        content.innerHTML = renderTimeline(history);
+    } catch (err) {
+        content.innerHTML = `
+        <div class="error-box">
+            <i class="fas fa-triangle-exclamation" style="font-size:18px"></i>
+            <div>
+                <strong>ไม่สามารถดึงข้อมูลได้</strong><br>
+                <span style="font-size:13px">กรุณาตรวจสอบว่า Server กำลังรันอยู่ที่ ${BASE_URL}</span>
+            </div>
+        </div>`;
+        console.error(err);
+    }
+}
+
+window.onload = loadHistory;
+</script>
+</body>
+</html>

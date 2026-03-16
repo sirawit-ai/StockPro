@@ -13,14 +13,16 @@ const findByID =  async (product_id) => {
 }
 
 const create = async (data) => {
-  const conn = await getConnection()
-  const { Products_id, Product_name,Quantity,Min_stock} = data
+  const conn = await getConnection();
+  // ใช้ชื่อตัวแปรให้ตรงกับที่ Controller ส่งมา (แนะนำใช้ตัวเล็กตามมาตรฐาน JS หรือตาม Database)
+  const { Product_name, Quantity, Min_stock } = data;
+  
   const [result] = await conn.query(
-    'INSERT INTO Products (Products_id, Product_name, Quantity, Min_stock) VALUES (?, ?, ?, ?)',
-    [Products_id,Product_name,Quantity,Min_stock]
-  )
-  return result
-}
+    'INSERT INTO Products (Product_name, Quantity, Min_stock) VALUES (?, ?, ?)',
+    [Product_name, Quantity, Min_stock]
+  );
+  return result;
+};
 
 
 

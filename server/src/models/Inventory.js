@@ -60,4 +60,48 @@ const adjustStock = async (productId, type, amount) => {
 
 
 
-module.exports = { findAll, getDailySummary , adjustStock };
+// see exports at bottom of file
+// ดึงรายละเอียดสินค้า IN/OUT วันนี้
+const getDailySummaryDetail = async () => {
+    const conn = await getConnection();
+    const [rows] = await conn.query(`
+        SELECT 
+            p.Products_id,
+            p.Product_name,
+            p.Quantity        AS Current_Stock,
+            p.Min_stock,
+            COALESCE(SUM(CASE WHEN l.Action_type='IN'  THEN l.Amount ELSE 0 END),0) AS Total_IN,
+            COALESCE(SUM(CASE WHEN l.Action_type='OUT' THEN l.Amount ELSE 0 END),0) AS Total_OUT
+        FROM Products p
+        LEFT JOIN Inventory_logs l
+            ON p.Products_id = l.Product_id
+            AND DATE(l.Created_at) = CURDATE()
+        GROUP BY p.Products_id, p.Product_name, p.Quantity, p.Min_stock
+        ORDER BY p.Product_name
+    `);
+    return rows;
+};
+
+// บันทึก snapshot ตอนกดปุ่ม
+const saveSummary = async (summaryData) => {
+    const conn = await getConnection();
+    const { summary_date, total_in, total_out, net_change, detail_json, low_count } = summaryData;
+    const [result] = await conn.query(
+        `INSERT INTO Daily_summaries 
+         (summary_date, total_in, total_out, net_change, detail_json, low_count)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [summary_date, total_in, total_out, net_change, JSON.stringify(detail_json), low_count]
+    );
+    return result;
+};
+
+// ดึงประวัติทั้งหมด (เรียงใหม่สุดก่อน)
+const getSummaryHistory = async () => {
+    const conn = await getConnection();
+    const [rows] = await conn.query(
+        `SELECT * FROM Daily_summaries ORDER BY snapshot_at DESC`
+    );
+    return rows;
+};
+
+module.exports = { findAll, getDailySummary, getDailySummaryDetail, saveSummary, getSummaryHistory, adjustStock };

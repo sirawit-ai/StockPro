@@ -19,20 +19,31 @@ const getByID = async (req,res,next) => {
     }
 }
 
-const create = async (req,res,next) => {
-    try{
-        console.log(req.body);
-        const { Products_id, Product_name, Quantity, Min_stock } = req.body;
-        if(!Products_id || !Product_name || !Quantity ) { 
-            return res.status(400).json({message: 'กรอกข้อมูลไม่ครบ' })
+const create = async (req, res, next) => {
+    try {
+        console.log("ข้อมูลที่รับมา:", req.body);
+        const { Product_name, Quantity, Min_stock } = req.body;
+
+        // เช็คแค่ชื่อสินค้า และ จำนวน (Min_stock ถ้าไม่กรอกให้เป็น 0 ก็ได้)
+        if (!Product_name || Quantity === undefined) { 
+            return res.status(400).json({ message: 'กรุณากรอกชื่อสินค้าและจำนวนให้ครบถ้วน' });
         }
         
-        const result = await ProductsModel.create(req.body)
-        res.json({message: 'insert ok',data: result })
-    }catch(error){
-        next(error)
+        // ส่งข้อมูลไปที่ Model
+        const result = await ProductsModel.create({
+            Product_name,
+            Quantity: Number(Quantity),
+            Min_stock: Number(Min_stock) || 0
+        });
+
+        res.json({ 
+            message: 'เพิ่มสินค้าสำเร็จ', 
+            insertId: result.insertId // ส่ง ID ที่เพิ่งสร้างกลับไปให้หน้าบ้านรู้
+        });
+    } catch (error) {
+        next(error);
     }
-}
+};
 
 const remove = async (req,res,next) => {
     try{
