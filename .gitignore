@@ -1,0 +1,18 @@
+# Node.js dependencies
+node_modules/
+server/node_modules/
+
+# Environment variables (สำคัญ: ป้องกันรหัสผ่าน/ข้อมูลฐานข้อมูลหลุด)
+.env
+server/.env
+*.env.local
+
+# Logs & OS files
+npm-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+
+# Editor settings
+.vscode/
+.idea/
